@@ -30,8 +30,8 @@ function toggleMenu() { menuOpen.value = !menuOpen.value }
 </script>
 <style scoped>
 .hud { position: relative; pointer-events: none; }
-.topbar { position: fixed; top: 24px; left: max(20px, 3vw); right: max(20px, 3vw); z-index: 60; display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
-.menu-btn { width: 62px; height: 62px; border: 1px solid #f5c542; background: rgba(35, 41, 50, .25); color: #f2f2f2; font-family: "Chakra Petch"; font-weight: 400; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(245, 197, 66, .35), inset 0 0 12px rgba(245, 197, 66, .2); }
+.topbar { position: fixed; top: 24px; left: max(20px, 3vw); right: max(20px, 3vw); z-index: 60; display: flex; justify-content: flex-start; align-items: center; pointer-events: auto; }
+.menu-btn { width: 62px; height: 62px; border-radius: 50%; border: 1px solid #f5c542; background: rgba(35, 41, 50, .25); color: #f2f2f2; font-family: "Chakra Petch"; font-weight: 400; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(245, 197, 66, .35), inset 0 0 12px rgba(245, 197, 66, .2); }
 .menu-text { pointer-events: none; }
 .dot { position: absolute; width: 5px; height: 5px; background: #f5c542; border-radius: 50%; animation: orbit 6s linear infinite; transform-origin: 25px 25px; }
 @keyframes orbit { from { transform: rotate(0deg) translateX(21px); } to { transform: rotate(360deg) translateX(21px); } }
