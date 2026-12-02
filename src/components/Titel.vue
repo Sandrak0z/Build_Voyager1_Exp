@@ -1,3 +1,3 @@
 <template>
-  <div>Titel</div>
+  <div></div>
 </template>

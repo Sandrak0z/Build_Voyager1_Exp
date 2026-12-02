@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { api } from './api.js'
 import { startAudio } from './audio.js'
 import Hud from './components/Hud.vue'
+import Titel from './components/Titel.vue'
 import Start from './components/Start.vue'
 import Countdown from './components/Countdown.vue'
 import Raket from './components/Raket.vue'
@@ -38,7 +39,7 @@ const schermen = [
 const hoofdstukken = schermen.filter(s => s.id !== 'start')
 const raketGroep = ['lancering', 'klim', 'scheiding', 'sonde']
 
-const huidig = ref('start')
+const huidig = ref('titel')
 const raketTeller = ref(0)
 const vanCountdown = ref(false)
 const sondeCamera = ref('')
@@ -109,6 +110,7 @@ onMounted(async () => {
   <p v-if="fout" class="serverfout" role="alert">{{ fout }}</p>
   <Transition name="scherm">
     <div :key="laag" class="laag">
+      <Titel v-if="huidig === 'titel'" @klaar="huidig = 'start'" />
       <Start v-if="huidig === 'start'" @start="begin" />
       <Countdown v-else-if="huidig === 'countdown'" @klaar="vanCountdown = true; huidig = 'lancering'" />
       <template v-else-if="laag === 'raket'">
