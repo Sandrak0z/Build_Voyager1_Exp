@@ -106,3 +106,61 @@ export const atmosfeerShader = {
   vertexShader: 'varying vec3 vNormal;varying vec3 vViewDirection;void main(){vNormal=normalize(normalMatrix*normal);vec4 viewPosition=modelViewMatrix*vec4(position,1.0);vViewDirection=normalize(-viewPosition.xyz);gl_Position=projectionMatrix*viewPosition;}',
   fragmentShader: 'uniform float sterkte;varying vec3 vNormal;varying vec3 vViewDirection;void main(){float factor=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewDirection))),3.2);gl_FragColor=vec4(vec3(.35,.62,1.0)*factor*sterkte,1.0);}'
 }
+
+export function maakLanceerScene(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.05
+  const scene = new THREE.Scene()
+  scene.fog = new THREE.Fog('#cfe0ea', 200, 3200)
+  const camera = new THREE.PerspectiveCamera(42, 1, .1, 80000)
+
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const omgeving = pmrem.fromScene(new RoomEnvironment(), .04)
+  scene.environment = omgeving.texture
+  scene.environmentIntensity = .75
+
+  const hemelMateriaal = new THREE.ShaderMaterial({ ...hemelShader, uniforms: { ...hemelShader.uniforms, horizont: { value: new THREE.Color('#cfe0ea') }, top: { value: new THREE.Color('#4f86c6') } } })
+  const hemel = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 16), hemelMateriaal)
+  scene.add(hemel)
+
+  const sterPosities = new Float32Array(1800 * 3)
+  for (let i = 0; i < 1800; i++) {
+    const richting = new THREE.Vector3().randomDirection().multiplyScalar(25000)
+    sterPosities.set([richting.x, richting.y, richting.z], i * 3)
+  }
+  const sterrenGeometrie = new THREE.BufferGeometry()
+  sterrenGeometrie.setAttribute('position', new THREE.BufferAttribute(sterPosities, 3))
+  const sterren = new THREE.Points(sterrenGeometrie, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0 }))
+  scene.add(sterren)
+
+  const zon = new THREE.DirectionalLight(0xfff1dc, 3.4)
+  zon.position.set(-60, 90, 70)
+  scene.add(zon)
+  scene.add(new THREE.HemisphereLight(0xbcd6ff, 0x6c6a5a, 1.1))
+
+  const grond = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ map: grondTextuur, roughness: 1, transparent: true }))
+  grond.rotation.x = -Math.PI / 2
+  grond.position.y = -.05
+  scene.add(grond)
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, .2, 64), new THREE.MeshStandardMaterial({ color: 0x8d8f8b, roughness: .95 }))
+  platform.position.y = -.02
+  scene.add(platform)
+
+  const aardeTextuur = new THREE.TextureLoader().load('/beeld/aarde.jpg')
+  aardeTextuur.colorSpace = THREE.SRGBColorSpace
+  aardeTextuur.anisotropy = 8
+  const aarde = new THREE.Mesh(new THREE.SphereGeometry(RE, 96, 64), new THREE.MeshStandardMaterial({ map: aardeTextuur, roughness: 1 }))
+  aarde.position.y = -RE - 3
+  aarde.rotation.x = THREE.MathUtils.degToRad(28.5)
+  aarde.rotation.y = THREE.MathUtils.degToRad(-80.5)
+  aarde.visible = false
+  scene.add(aarde)
+
+  const atmosfeer = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.035, 96, 64), new THREE.ShaderMaterial({ ...atmosfeerShader, side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending }))
+  atmosfeer.position.copy(aarde.position)
+  scene.add(atmosfeer)
+
+  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem }
+}
