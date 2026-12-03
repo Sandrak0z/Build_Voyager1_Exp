@@ -162,5 +162,97 @@ export function maakLanceerScene(canvas) {
   atmosfeer.position.copy(aarde.position)
   scene.add(atmosfeer)
 
-  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem }
+  const raket = new THREE.Group()
+  laden('/beeld/raket.glb').then(gltf => {
+    const model = gltf.scene
+    const doos = new THREE.Box3().setFromObject(model)
+    const midden = doos.getCenter(new THREE.Vector3())
+    model.position.x -= midden.x
+    model.position.z -= midden.z
+    model.position.y -= doos.min.y
+    raket.add(model)
+  }).catch(() => {})
+  scene.add(raket)
+
+  const toren = new THREE.Group()
+  laden('/beeld/lanceertoren.glb').then(gltf => {
+    const model = gltf.scene
+    const doos = new THREE.Box3().setFromObject(model)
+    model.scale.multiplyScalar(RAKET_H * 1.12 / doos.getSize(new THREE.Vector3()).y)
+    const geschaald = new THREE.Box3().setFromObject(model)
+    const midden = geschaald.getCenter(new THREE.Vector3())
+    model.position.x += -1.3 - geschaald.max.x
+    model.position.z -= midden.z
+    model.position.y += .05 - geschaald.min.y
+    toren.add(model)
+  }).catch(() => {})
+  scene.add(toren)
+
+  const sonde = maakVoyager()
+  sonde.scale.setScalar(.5)
+  sonde.visible = false
+  scene.add(sonde)
+
+  const vlamMateriaal = new THREE.SpriteMaterial({ map: vlamTextuur, color: 0xffc080, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  const vlammen = []
+  for (let i = 0; i < 3; i++) {
+    const vlam = new THREE.Sprite(vlamMateriaal.clone())
+    vlam.center.set(.5, 1)
+    vlam.visible = false
+    vlammen.push(vlam)
+    scene.add(vlam)
+  }
+  const vlamLicht = new THREE.PointLight(0xffa850, 0, 90, 1.6)
+  scene.add(vlamLicht)
+
+  const rook = []
+  const rookMateriaal = new THREE.SpriteMaterial({ map: rookTextuur, color: 0xf0efec, transparent: true })
+  for (let i = 0; i < 170; i++) {
+    const puff = new THREE.Sprite(rookMateriaal.clone())
+    puff.visible = false
+    scene.add(puff)
+    rook.push(puff)
+  }
+  let rookIndex = 0
+  function spuug(positie, snelheid, duur = 4, groei = 6, beginSchaal = 3, doorzichtigheid = .5) {
+    const puff = rook[rookIndex++ % rook.length]
+    puff.position.copy(positie)
+    puff.scale.setScalar(beginSchaal)
+    puff.material.opacity = doorzichtigheid
+    puff.material.rotation = Math.random() * Math.PI * 2
+    puff.visible = true
+    puff.userData = { snelheid: snelheid.clone(), duur, leeftijd: 0, groei, beginSchaal, doorzichtigheid, draai: -.3 + Math.random() * .6 }
+    return puff
+  }
+
+  const wolkMateriaal = new THREE.SpriteMaterial({ map: rookTextuur, color: 0xffffff, transparent: true, opacity: .55 })
+  const wolken = []
+  for (let i = 0; i < 46; i++) {
+    const hoek = Math.random() * Math.PI * 2
+    const afstand = 120 + Math.random() * 520
+    const hoogte = 1500 + Math.random() * 11000
+    const wolk = new THREE.Sprite(wolkMateriaal.clone())
+    wolk.position.set(Math.cos(hoek) * afstand, zichtHoogte(hoogte), Math.sin(hoek) * afstand - 60)
+    wolk.scale.set(120 + Math.random() * 160, 50 + Math.random() * 50, 1)
+    wolken.push(wolk)
+    scene.add(wolk)
+  }
+
+  const stofPosities = new Float32Array(120 * 3)
+  for (let i = 0; i < 120; i++) stofPosities.set([(Math.random() - .5) * 60, (Math.random() - .5) * 60, (Math.random() - .5) * 60], i * 3)
+  const stofGeometrie = new THREE.BufferGeometry()
+  stofGeometrie.setAttribute('position', new THREE.BufferAttribute(stofPosities, 3))
+  const stof = new THREE.Points(stofGeometrie, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, transparent: true, opacity: 0 }))
+  scene.add(stof)
+
+  const tijd = { waarde: 0 }
+  const kijkpunt = new THREE.Vector3()
+  function pasAan() {
+    renderer.setSize(window.innerWidth, window.innerHeight, false)
+    camera.aspect = window.innerWidth / window.innerHeight
+    camera.updateProjectionMatrix()
+  }
+  pasAan()
+
+  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem, raket, toren, sonde, vlammen, vlamLicht, rook, spuug, wolken, stof, pasAan, tijd, kijkpunt }
 }
