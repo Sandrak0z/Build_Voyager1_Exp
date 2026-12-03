@@ -254,5 +254,104 @@ export function maakLanceerScene(canvas) {
   }
   pasAan()
 
-  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem, raket, toren, sonde, vlammen, vlamLicht, rook, spuug, wolken, stof, pasAan, tijd, kijkpunt }
+  let halfrond
+  scene.traverse(onderdeel => {
+    if (onderdeel.isHemisphereLight) halfrond = onderdeel
+  })
+
+  function update(s, dt) {
+    tijd.waarde += dt
+    const yv = s.modus === 'vlucht' ? zichtHoogte(s.m) : s.lift
+    const dag = 1 - smoothstep(18000, 100000, s.m)
+
+    const topDag = new THREE.Color('#4f86c6')
+    const topNacht = new THREE.Color('#010208')
+    const horizonDag = new THREE.Color('#d4e3ec')
+    const horizonNacht = new THREE.Color('#02050e')
+    const top = topDag.clone().lerp(topNacht, 1 - dag)
+    const horizon = horizonDag.clone().lerp(horizonNacht, smoothstep(30000, 110000, s.m))
+    hemel.material.uniforms.top.value.copy(top)
+    hemel.material.uniforms.horizont.value.copy(horizon)
+    scene.fog.color.copy(horizon)
+    scene.fog.far = mix(3200, 60000, smoothstep(6000, 40000, s.m))
+    scene.fog.near = mix(200, 6000, smoothstep(6000, 40000, s.m))
+    sterren.material.opacity = smoothstep(32000, 95000, s.m)
+    if (halfrond) halfrond.intensity = mix(1.1, .28, smoothstep(20000, 90000, s.m))
+
+    let ry = yv
+    let na = 0
+    if (s.scheidT !== undefined && s.scheidT !== null) {
+      na = Math.max(0, s.scheidT - .6)
+      ry = yv - na * na * 1.1
+      raket.rotation.z = na * .05
+      raket.position.x = -na * .35
+    } else {
+      raket.rotation.z = 0
+      raket.position.x = 0
+    }
+    raket.position.set(raket.position.x, ry, 0)
+    raket.visible = ry >= yv - 200
+    toren.visible = yv < 400
+
+    sonde.visible = s.scheidT !== undefined && s.scheidT !== null
+    if (sonde.visible) {
+      const nap = Math.min(na, 6)
+      const zoomK = smoothstep(.8, 6.2, s.scheidT)
+      sonde.position.set(nap * .45, yv + RAKET_H + 1.2 + nap * 1.5, 0)
+      sonde.rotation.set(mix(.15, 0, zoomK), mix(-.5 + nap * .08, 0, zoomK), 0)
+      sonde.scale.setScalar(mix(.9, 2, zoomK))
+    }
+
+    const vl = s.scheidT !== undefined && s.scheidT !== null
+      ? Math.max(0, .6 - s.scheidT * .25)
+      : s.vlam
+    vlammen.forEach((vlam, i) => {
+      const flikkering = .88 + Math.sin(tijd.waarde * 40 + i * 2) * .1 + Math.random() * .06
+      const lengte = (14 + i * 6) * vl * flikkering
+      vlam.visible = vl > .02 && raket.visible
+      vlam.position.set(0, ry + .2, 0)
+      vlam.scale.set((6.4 - i * 1.8) * (.5 + vl * .5), lengte, 1)
+      vlam.material.opacity = (.6 - i * .15) * Math.min(1, vl * 1.4)
+    })
+    vlamLicht.intensity = vl * 900 * (yv > 40 ? .2 : 1)
+    vlamLicht.position.set(0, ry + 3, 3)
+
+    rook.forEach(puff => {
+      if (!puff.visible) return
+      const data = puff.userData
+      data.leeftijd += dt
+      if (data.leeftijd >= data.duur) {
+        puff.visible = false
+        return
+      }
+      const t = data.leeftijd / data.duur
+      puff.position.addScaledVector(data.snelheid, dt)
+      data.snelheid.x *= Math.max(0, 1 - .5 * dt)
+      data.snelheid.z *= Math.max(0, 1 - .5 * dt)
+      puff.scale.setScalar(data.beginSchaal + data.groei * t)
+      puff.material.rotation += data.draai * dt
+      puff.material.opacity = data.doorzichtigheid * (1 - t) * Math.min(1, t * 8)
+    })
+
+    let snelheid = 0
+    if (vl > .05 && s.m < 90000 && !(s.scheidT !== undefined && s.scheidT !== null)) snelheid = yv < 24 ? 70 * vl : 26 * vl
+    if (s.modus === 'pad' && s.sinds <= 0 && s.stoom) snelheid = 7
+
+    let spuwen = snelheid * dt
+    while (spuwen > 0) {
+      spuwen -= 1
+      if (s.modus === 'pad' && s.sinds <= 0) {
+        const zijkant = Math.random() < .5 ? -1 : 1
+        spuug(new THREE.Vector3(zijkant * (1.1 + Math.random() * .3), RAKET_H * (.35 + Math.random() * .5), 1.2), new THREE.Vector3(zijkant * (.2 + Math.random() * .8), .4 + Math.random() * .8, -.2 + Math.random() * .4), 3.2, 2.2, 1.1, .5)
+      } else if (yv < 24) {
+        const hoek = Math.random() * Math.PI * 2
+        const buiten = 9 + Math.random() * 14
+        spuug(new THREE.Vector3(Math.cos(hoek) * 2, .2, Math.sin(hoek) * 2), new THREE.Vector3(Math.cos(hoek) * buiten, 1 + Math.random() * 3, Math.sin(hoek) * buiten), 7, 14, 6, .7)
+      } else {
+        spuug(new THREE.Vector3((Math.random() - .5) * 3, ry - 1, (Math.random() - .5) * 3), new THREE.Vector3((Math.random() - .5) * 3, -2 - Math.random() * 3, (Math.random() - .5) * 3), 5, 8, 3, .38)
+      }
+    }
+  }
+
+  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem, raket, toren, sonde, vlammen, vlamLicht, rook, spuug, wolken, stof, pasAan, tijd, kijkpunt, update }
 }
