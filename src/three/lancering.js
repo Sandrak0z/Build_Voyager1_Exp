@@ -144,14 +144,14 @@ export function maakLanceerScene(canvas) {
   grond.rotation.x = -Math.PI / 2
   grond.position.y = -.05
   scene.add(grond)
-  const platform = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, .2, 64), new THREE.MeshStandardMaterial({ color: 0x8d8f8b, roughness: .95 }))
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, .2, 64), new THREE.MeshStandardMaterial({ color: 0x8d8f8b, roughness: .95, transparent: true }))
   platform.position.y = -.02
   scene.add(platform)
 
   const aardeTextuur = new THREE.TextureLoader().load('/beeld/aarde.jpg')
   aardeTextuur.colorSpace = THREE.SRGBColorSpace
   aardeTextuur.anisotropy = 8
-  const aarde = new THREE.Mesh(new THREE.SphereGeometry(RE, 96, 64), new THREE.MeshStandardMaterial({ map: aardeTextuur, roughness: 1 }))
+  const aarde = new THREE.Mesh(new THREE.SphereGeometry(RE, 96, 64), new THREE.MeshStandardMaterial({ map: aardeTextuur, roughness: 1, transparent: true }))
   aarde.position.y = -RE - 3
   aarde.rotation.x = THREE.MathUtils.degToRad(28.5)
   aarde.rotation.y = THREE.MathUtils.degToRad(-80.5)
@@ -351,7 +351,91 @@ export function maakLanceerScene(canvas) {
         spuug(new THREE.Vector3((Math.random() - .5) * 3, ry - 1, (Math.random() - .5) * 3), new THREE.Vector3((Math.random() - .5) * 3, -2 - Math.random() * 3, (Math.random() - .5) * 3), 5, 8, 3, .38)
       }
     }
+
+    const v = s.v || 0
+    const wolkFade = 1 - smoothstep(10000, 17000, s.m)
+    wolken.forEach(wolk => {
+      wolk.visible = s.m < 18000
+      wolk.material.opacity = .55 * Math.min(1, Math.abs(wolk.position.y - ry) / 18) * wolkFade
+    })
+
+    const overgang = smoothstep(14000, 38000, s.m)
+    grond.material.opacity = 1 - overgang
+    platform.material.opacity = 1 - overgang
+    grond.visible = overgang < 1
+    platform.visible = overgang < 1
+    aarde.visible = s.m > 9000
+    atmosfeer.visible = s.m > 9000
+    aarde.material.opacity = smoothstep(9000, 24000, s.m)
+    atmosfeer.material.uniforms.sterkte.value = .15 + smoothstep(12000, 60000, s.m) * 1.4
+
+    stof.material.opacity = Math.min(.5, v / 6000) * smoothstep(8000, 30000, s.m)
+    const stofPositie = stof.geometry.attributes.position
+    for (let i = 0; i < stofPositie.count; i++) {
+      let y = stofPositie.getY(i) - v * dt * .012
+      if (y < -30) y += 60
+      stofPositie.setY(i, y)
+    }
+    stofPositie.needsUpdate = true
+
+    const gescheiden = s.scheidT !== undefined && s.scheidT !== null
+    const pos = new THREE.Vector3()
+    if (s.modus === 'pad') {
+      const dollie = s.dollie || 0
+      const lt = Math.max(0, s.sinds)
+      pos.set(mix(19, 13, dollie), mix(2.6, 4, dollie), mix(36, 27, dollie))
+      kijkpunt.set(-2, 6.3 + Math.min(lt * .5, yv * .55), 0)
+    } else if (gescheiden) {
+      const kx = smoothstep(0, 28, yv)
+      const k0 = smoothstep(0, 1, s.scheidT)
+      const c = (s.sonde && s.sonde.cam) || PUNTEN.overzicht
+      pos.set(mix(mix(13, 12, kx), 10, k0), mix(mix(2.4, yv + 4, kx), yv + 7, k0), mix(mix(29, 32, kx), 34, k0))
+      kijkpunt.set(mix(-2, 0, k0), mix(yv + RAKET_H * .5, yv + 7, k0), 0)
+      const z = smoothstep(.8, 6.2, s.scheidT)
+      pos.lerp(new THREE.Vector3(...(c.pos || c.positie)).add(sonde.position), z)
+      kijkpunt.lerp(new THREE.Vector3(...c.kijk).add(sonde.position), z)
+    } else {
+      const k = smoothstep(0, 28, yv)
+      pos.set(mix(13, 12, k), mix(2.4, yv + 4, k), mix(29, 32, k))
+      kijkpunt.set(-2, yv + RAKET_H * .5, 0)
+      if (s.mengT !== undefined && s.mengT !== null) {
+        const mt = smoothstep(0, 3, s.mengT)
+        pos.set(mix(13, pos.x, mt), mix(4, pos.y, mt), mix(27, pos.z, mt))
+        kijkpunt.y = mix(6.3 + Math.min((3.5 + s.mengT) * .5, yv * .55), kijkpunt.y, mt)
+      }
+    }
+
+    const schud = s.modus === 'vlucht' && !gescheiden ? Math.min(1, v / 1500) * (1 - smoothstep(8000, 30000, s.m)) : (s.trilling || 0)
+    pos.x += (Math.random() - .5) * .08 * schud
+    pos.y += (Math.random() - .5) * .08 * schud
+    camera.position.copy(pos)
+    camera.lookAt(kijkpunt)
+
+    zon.position.set(pos.x - 60, pos.y + 80, pos.z + 50)
+    zon.target.position.set(pos.x, pos.y - 5, 0)
+    zon.target.updateMatrixWorld()
+    hemel.position.copy(pos)
+    sterren.position.copy(pos)
+    stof.position.copy(pos)
+
+    renderer.render(scene, camera)
   }
 
-  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem, raket, toren, sonde, vlammen, vlamLicht, rook, spuug, wolken, stof, pasAan, tijd, kijkpunt, update }
+  function dispose() {
+    scene.traverse(onderdeel => {
+      if (onderdeel.geometry) onderdeel.geometry.dispose()
+      if (onderdeel.material) {
+        const materialen = Array.isArray(onderdeel.material) ? onderdeel.material : [onderdeel.material]
+        materialen.forEach(materiaal => {
+          for (const waarde of Object.values(materiaal)) if (waarde && waarde.isTexture) waarde.dispose()
+          materiaal.dispose()
+        })
+      }
+    })
+    omgeving.dispose()
+    pmrem.dispose()
+    renderer.dispose()
+  }
+
+  return { renderer, scene, camera, hemel, sterren, zon, grond, platform, aarde, atmosfeer, pmrem, raket, toren, sonde, vlammen, vlamLicht, rook, spuug, wolken, stof, pasAan, tijd, kijkpunt, update, dispose }
 }
