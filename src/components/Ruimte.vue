@@ -1,5 +1,5 @@
 <template>
-  <canvas ref="canvas" class="ruimte"></canvas>
+  <canvas ref="canvas" class="ruimte" aria-hidden="true"></canvas>
 </template>
 
 <script setup>
@@ -215,14 +215,93 @@ function stuurSignaal(bijAankomst) {
   })
 }
 
+let sterren = {}
+let gsapInstance = null
+
+function maakSterSprite() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  grad.addColorStop(0, 'rgba(255,245,200,1)')
+  grad.addColorStop(.2, 'rgba(245,197,66,.9)')
+  grad.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 128, 128)
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(8, 64)
+  ctx.lineTo(120, 64)
+  ctx.moveTo(64, 8)
+  ctx.lineTo(64, 120)
+  ctx.stroke()
+  return new THREE.CanvasTexture(canvas)
+}
+
+function voegSterToe(bericht, dichtbij = false) {
+  if (sterren[bericht.id]) return
+  const getal = parseInt(bericht.id.slice(-6), 16)
+  const hoek = ((getal % 360) * Math.PI) / 180
+  const afst = 2.5 + ((getal >> 3) % 40) / 10
+  const x = Math.cos(hoek) * afst * 1.6
+  const y = 1.2 + Math.sin(hoek) * afst * .6
+  const z = -3 - (getal % 5)
+  const pos = dichtbij ? [sonde.position.x + .95, sonde.position.y - .85, sonde.position.z + .3] : [sonde.position.x + x, sonde.position.y + y, sonde.position.z + z]
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: maakSterSprite(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }))
+  sprite.position.set(...pos)
+  sprite.scale.setScalar(.01)
+  scene.add(sprite)
+  sterren[bericht.id] = { sprite, fase: getal % 7, doel: dichtbij ? 2.4 : 1.6 }
+  import('gsap').then(({ default: gsap }) => {
+    gsapInstance = gsap
+    gsap.to(sprite.scale, { x: sterren[bericht.id].doel, y: sterren[bericht.id].doel, z: sterren[bericht.id].doel, duration: 1.6, ease: 'elastic.out(1,.5)' })
+  })
+}
+
+function verwijderSter(id) {
+  if (sterren[id]) {
+    opruimObject(sterren[id].sprite)
+    delete sterren[id]
+  }
+}
+
+function sterScherm(id) {
+  if (!sterren[id]) return
+  const pos3D = sterren[id].sprite.position.clone()
+  pos3D.project(camera)
+  const x = (pos3D.x * canvas.value.clientWidth) / 2 + canvas.value.clientWidth / 2
+  const y = -(pos3D.y * canvas.value.clientHeight) / 2 + canvas.value.clientHeight / 2
+  return { x, y }
+}
+
+function getSonde() { return sonde }
+function getBol() { return bolGroep }
+function getCamera() { return camera }
+
+defineExpose({ sterScherm, stuurSignaal, voegSterToe, verwijderSter, getSonde, getBol, getCamera })
+
+const updateGlad = () => {
+  for (const id in sterren) {
+    sterren[id].sprite.material.opacity = .75 + Math.sin(tijd / 400 + sterren[id].fase) * .25
+  }
+}
+
+const origTik = tik
+tik = function(deltaT) {
+  origTik(deltaT)
+  updateGlad()
+}
+
 onBeforeUnmount(() => {
   if (resize) window.removeEventListener('resize', resize)
   if (animId) cancelAnimationFrame(animId)
+  if (gsapInstance) gsapInstance.killTweensOf('*')
   opruimObject(scene)
   renderer?.dispose()
 })
 </script>
 
 <style scoped>
-.ruimte { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; }
+.ruimte { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; display: block; }
 </style>
