@@ -225,24 +225,14 @@ export function maakLanceerScene(canvas) {
     return puff
   }
 
-  const wolkMateriaal = new THREE.SpriteMaterial({ map: rookTextuur, color: 0xffffff, transparent: true, opacity: .55 })
   const wolken = []
-  for (let i = 0; i < 46; i++) {
-    const hoek = Math.random() * Math.PI * 2
-    const afstand = 120 + Math.random() * 520
-    const hoogte = 1500 + Math.random() * 11000
-    const wolk = new THREE.Sprite(wolkMateriaal.clone())
-    wolk.position.set(Math.cos(hoek) * afstand, zichtHoogte(hoogte), Math.sin(hoek) * afstand - 60)
-    wolk.scale.set(120 + Math.random() * 160, 50 + Math.random() * 50, 1)
-    wolken.push(wolk)
-    scene.add(wolk)
-  }
 
   const stofPosities = new Float32Array(120 * 3)
   for (let i = 0; i < 120; i++) stofPosities.set([(Math.random() - .5) * 60, (Math.random() - .5) * 60, (Math.random() - .5) * 60], i * 3)
   const stofGeometrie = new THREE.BufferGeometry()
   stofGeometrie.setAttribute('position', new THREE.BufferAttribute(stofPosities, 3))
   const stof = new THREE.Points(stofGeometrie, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, transparent: true, opacity: 0 }))
+  stof.visible = false
   scene.add(stof)
 
   const tijd = { waarde: 0 }
@@ -332,25 +322,6 @@ export function maakLanceerScene(canvas) {
       puff.material.rotation += data.draai * dt
       puff.material.opacity = data.doorzichtigheid * (1 - t) * Math.min(1, t * 8)
     })
-
-    let snelheid = 0
-    if (vl > .05 && s.m < 90000 && !(s.scheidT !== undefined && s.scheidT !== null)) snelheid = yv < 24 ? 70 * vl : 26 * vl
-    if (s.modus === 'pad' && s.sinds <= 0 && s.stoom) snelheid = 7
-
-    let spuwen = snelheid * dt
-    while (spuwen > 0) {
-      spuwen -= 1
-      if (s.modus === 'pad' && s.sinds <= 0) {
-        const zijkant = Math.random() < .5 ? -1 : 1
-        spuug(new THREE.Vector3(zijkant * (1.1 + Math.random() * .3), RAKET_H * (.35 + Math.random() * .5), 1.2), new THREE.Vector3(zijkant * (.2 + Math.random() * .8), .4 + Math.random() * .8, -.2 + Math.random() * .4), 3.2, 2.2, 1.1, .5)
-      } else if (yv < 24) {
-        const hoek = Math.random() * Math.PI * 2
-        const buiten = 9 + Math.random() * 14
-        spuug(new THREE.Vector3(Math.cos(hoek) * 2, .2, Math.sin(hoek) * 2), new THREE.Vector3(Math.cos(hoek) * buiten, 1 + Math.random() * 3, Math.sin(hoek) * buiten), 7, 14, 6, .7)
-      } else {
-        spuug(new THREE.Vector3((Math.random() - .5) * 3, ry - 1, (Math.random() - .5) * 3), new THREE.Vector3((Math.random() - .5) * 3, -2 - Math.random() * 3, (Math.random() - .5) * 3), 5, 8, 3, .38)
-      }
-    }
 
     const v = s.v || 0
     const wolkFade = 1 - smoothstep(10000, 17000, s.m)
