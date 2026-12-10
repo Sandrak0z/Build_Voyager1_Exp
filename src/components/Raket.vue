@@ -129,3 +129,36 @@ onBeforeUnmount(() => {
   zetRumble(0)
 })
 </script>
+
+<template>
+  <div class="raket-laag" @pointerdown="drukIn" @pointerup="laatLos" @pointerleave="laatLos">
+    <canvas ref="canvas" class="raket-canvas"></canvas>
+    <div v-if="fase !== 'sonde'" class="hoogtemeter">
+      <span>{{ hoogte < 10000 ? `${Math.round(hoogte / 100) * 100}` : `${Math.round(hoogte / 5000) * 5}` }}</span>
+      <span class="eenheid">{{ hoogte < 10000 ? 'm' : 'km' }}</span>
+      <small v-if="fase === 'scheiding'">Hoogte</small>
+    </div>
+    <Transition name="hint">
+      <button v-if="fase !== 'scheiding' && fase !== 'sonde' && toonHint" type="button" class="raket-hint" :class="{ actief: vast }" @pointerdown.stop="drukIn" @pointerup.stop="laatLos" @pointerleave.stop="laatLos">
+        <span class="raket-hint__toets">SPATIE</span>
+        <span class="raket-hint__tekst">{{ fase === 'lancering' && !vanCountdown && !vast && hoogte < 100 ? 'Houd spatie ingedrukt om te lanceren' : 'Houd spatie ingedrukt om sneller te stijgen' }}</span>
+      </button>
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.raket-laag { position: fixed; inset: 0; z-index: 10; touch-action: none; color: #fff; font-family: 'Chakra Petch', sans-serif; }
+.raket-canvas { display: block; width: 100%; height: 100%; }
+.hint-enter-active, .hint-leave-active { transition: opacity .8s ease; }
+.hint-enter-from, .hint-leave-to { opacity: 0; }
+.hoogtemeter { position: absolute; left: max(24px, 5vw); top: 50%; display: flex; flex-direction: column; color: #fff; font-size: clamp(24px, 4vw, 48px); text-shadow: 0 2px 14px rgba(0,0,0,.55); transform: translateY(-50%); pointer-events: none; }
+.eenheid { color: #f5c542; font-size: 14px; letter-spacing: .14em; }
+.hoogtemeter small { margin-top: 8px; font-size: 12px; letter-spacing: .12em; }
+.raket-hint { position: absolute; bottom: 8vh; left: 50%; display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: #fff; transform: translateX(-50%); cursor: pointer; }
+.raket-hint__toets { position: relative; display: grid; place-items: center; min-width: 172px; min-height: 54px; padding: 0 24px; background: transparent; color: #f5f7fa; font-size: 17px; font-weight: 700; letter-spacing: .1em; text-shadow: 0 0 10px rgba(255,255,255,.25); }
+.raket-hint__toets::before { position: absolute; inset: 0; background: linear-gradient(#f5c542, #f5c542) left top / 12px 2px no-repeat, linear-gradient(#f5c542, #f5c542) left top / 2px 12px no-repeat, linear-gradient(#f5c542, #f5c542) right top / 12px 2px no-repeat, linear-gradient(#f5c542, #f5c542) right top / 2px 12px no-repeat, linear-gradient(#f5c542, #f5c542) left bottom / 12px 2px no-repeat, linear-gradient(#f5c542, #f5c542) left bottom / 2px 12px no-repeat, linear-gradient(#f5c542, #f5c542) right bottom / 12px 2px no-repeat, linear-gradient(#f5c542, #f5c542) right bottom / 2px 12px no-repeat; content: ''; }
+.raket-hint__tekst { color: rgba(245, 247, 250, .88); font-family: 'Chakra Petch', sans-serif; font-size: 12px; letter-spacing: .06em; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+.raket-hint.actief .raket-hint__toets { color: #f5c542; }
+.raket-hint:focus-visible { outline: 2px solid #f5c542; outline-offset: 5px; }
+</style>
