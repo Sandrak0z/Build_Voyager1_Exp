@@ -24,8 +24,6 @@ const schermen = [
   { id: 'scheiding', nr: 5, kop: 'Scheiding' },
   { id: 'sonde', nr: 6, kop: 'De sonde' },
   { id: 'archief1', nr: 7, kop: 'Archief 1' },
-  { id: 'archief2', nr: 8, kop: 'Archief 2' },
-  { id: 'archief3', nr: 9, kop: 'Archief 3' },
   { id: 'aarde', nr: 10, kop: 'Aarde en sonde' },
   { id: 'baan', nr: 11, kop: 'Baan' },
   { id: 'jupiter', nr: 11.1, kop: 'Jupiter' },
