@@ -8,7 +8,7 @@
       </div>
     </Transition>
     <div v-if="zichtbaar" class="balk"><div class="vul" :style="{ height: voortgang * 100 + '%' }"></div></div>
-    <div v-if="zichtbaar" class="scrollhint onder"><i></i><span>{{ voortgang === 1 ? 'Verder naar de aarde' : 'Scroll om in te zoomen' }}</span></div>
+    <div v-if="zichtbaar" class="scrollhint onder"><i></i><span>{{ voortgang >= 0.99 ? 'Verder naar de aarde' : 'Scroll om in te zoomen' }}</span></div>
   </div>
 </template>
 
@@ -23,13 +23,13 @@ const emit = defineEmits(['klaar', 'camera'])
 const stops = [
   { punt: 'overzicht', boven: 'Gelanceerd in 1977', titel: 'Voyager 1', tekst: 'Een sonde ter grootte van een kleine auto, gebouwd om de buitenplaneten te bezoeken.' },
   { punt: 'antenne', boven: 'Communicatie', titel: 'Hoge-gain schotel', tekst: 'De schotel van 3,7 meter stuurt gegevens naar de aarde, met een zender van slechts 23 watt.' },
-  { punt: 'camera', boven: 'Wetenschap', titel: "Camera's", tekst: 'Op het draaiende platform zitten twee camera’s en instrumenten die planeten en manen fotografeerden.' },
-  { punt: 'boom', boven: 'Meten', titel: 'Magnetometer', tekst: 'Aan het uiteinde van een lange boom meet de magnetometer magneetvelden, ver weg van de storing van de sonde.' },
+  { punt: 'camera', boven: 'Wetenschap', titel: "Camera's", tekst: "Twee camera's, een groothoek- en een smalhoekcamera, zitten met spectrometers op een draaibaar platform aan het einde van een boom van 2,5 meter. Ze fotografeerden Jupiter, Saturnus en hun manen. Na de familiefoto van het zonnestelsel in 1990 zijn ze uitgeschakeld." },
+  { punt: 'boom', boven: 'Meten', titel: 'Magnetometer', tekst: "De magnetometers meten magneetvelden. Ze zitten op een aparte boom van 13 meter, aan de kant tegenover de camera's, zodat de magnetische storing van de sonde zelf zo klein mogelijk blijft." },
   { punt: 'energie', boven: 'Energie', titel: "Drie RTG's", tekst: 'Warmte van radioactief plutonium wordt omgezet in stroom. Zonnepanelen zouden hier te weinig licht krijgen.' },
-  { punt: 'record', boven: 'Een boodschap', titel: 'Golden Record', tekst: 'Een vergulde plaat met geluiden, muziek en beelden van de aarde, voor wie ons ooit vindt.' }
+  { punt: 'record', boven: 'Een boodschap', titel: 'Golden Record', tekst: 'Een vergulde koperen plaat van 30 centimeter (12 inch) met geluiden van de aarde, muziek, beelden en groeten in 55 talen, voor wie ons ooit vindt.' }
 ]
 
-const { voortgang } = gebruikScroll(0.00045, () => emit('klaar'))
+const { glad: voortgang } = gebruikScroll(0.00012, () => emit('klaar'))
 const zichtbaar = ref(false)
 let timer
 

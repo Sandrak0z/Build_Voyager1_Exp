@@ -6,8 +6,8 @@ export const PUNTEN = {
   overzicht: { positie: [7, 3.5, 13], kijk: [0, 0, -1] },
   antenne: { positie: [0.5, 1.4, 6.5], kijk: [0, 0, 1] },
   camera: { positie: [3.6, 4.6, 2.2], kijk: [1.2, 2.8, -1.4] },
-  boom: { positie: [-8.5, 2.5, 4], kijk: [-4.8, 0.1, -1.3] },
-  energie: { positie: [7.4, -0.5, 3.8], kijk: [2.7, -1.9, -1.4] },
+  boom: { positie: [4, -8.8, 13.7], kijk: [0, -12.1, 7.1] },
+  energie: { positie: [7.7, -1.1, 3.4], kijk: [3, -2.5, -1.8] },
   record: { positie: [3.7, 0.5, 1.6], kijk: [1.05, -0.45, -1] }
 }
 

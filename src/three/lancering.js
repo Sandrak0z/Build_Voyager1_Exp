@@ -190,8 +190,10 @@ export function maakLanceerScene(canvas) {
 
   const sonde = maakVoyager()
   sonde.scale.setScalar(.5)
-  sonde.visible = false
-  scene.add(sonde)
+  const sondeGroep = new THREE.Group()
+  sondeGroep.visible = false
+  sondeGroep.add(sonde)
+  scene.add(sondeGroep)
 
   const vlamMateriaal = new THREE.SpriteMaterial({ map: vlamTextuur, color: 0xffc080, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
   const vlammen = []
@@ -283,13 +285,13 @@ export function maakLanceerScene(canvas) {
     raket.visible = ry >= yv - 200
     toren.visible = yv < 400
 
-    sonde.visible = s.scheidT !== undefined && s.scheidT !== null
-    if (sonde.visible) {
+    sondeGroep.visible = s.scheidT !== undefined && s.scheidT !== null
+    if (sondeGroep.visible) {
       const nap = Math.min(na, 6)
       const zoomK = smoothstep(.8, 6.2, s.scheidT)
-      sonde.position.set(nap * .45, yv + RAKET_H + 1.2 + nap * 1.5, 0)
-      sonde.rotation.set(mix(.15, 0, zoomK), mix(-.5 + nap * .08, 0, zoomK), 0)
-      sonde.scale.setScalar(mix(.9, 2, zoomK))
+      sondeGroep.position.set(nap * .45, yv + RAKET_H + 1.2 + nap * 1.5, 0)
+      sondeGroep.rotation.set(mix(.15, 0, zoomK), mix(-.5 + nap * .08, 0, zoomK), 0)
+      sondeGroep.scale.setScalar(mix(.9, 2, zoomK))
     }
 
     const vl = s.scheidT !== undefined && s.scheidT !== null
@@ -363,8 +365,8 @@ export function maakLanceerScene(canvas) {
       pos.set(mix(mix(13, 12, kx), 10, k0), mix(mix(2.4, yv + 4, kx), yv + 7, k0), mix(mix(29, 32, kx), 34, k0))
       kijkpunt.set(mix(-2, 0, k0), mix(yv + RAKET_H * .5, yv + 7, k0), 0)
       const z = smoothstep(.8, 6.2, s.scheidT)
-      pos.lerp(new THREE.Vector3(...(c.pos || c.positie)).add(sonde.position), z)
-      kijkpunt.lerp(new THREE.Vector3(...c.kijk).add(sonde.position), z)
+      pos.lerp(new THREE.Vector3(...(c.pos || c.positie)).add(sondeGroep.position), z)
+      kijkpunt.lerp(new THREE.Vector3(...c.kijk).add(sondeGroep.position), z)
     } else {
       const k = smoothstep(0, 28, yv)
       pos.set(mix(13, 12, k), mix(2.4, yv + 4, k), mix(29, 32, k))
