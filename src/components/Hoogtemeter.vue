@@ -3,10 +3,10 @@
     <svg width="90" height="256" viewBox="0 0 90 256">
       <line v-for="streep in streepjes" :key="streep.n" :x1="streep.x" :y1="streep.y" x2="22" :y2="streep.y" stroke="#f2f2f2" opacity=".6" />
       <g fill="none" stroke="#e8b84a" stroke-width="2">
-        <path d="M26 100 L26 112 L38 112" />
-        <path d="M26 156 L26 144 L38 144" />
-        <path d="M84 100 L84 112 L72 112" />
-        <path d="M84 156 L84 144 L72 144" />
+        <path d="M26 112 L26 100 L38 100" />
+        <path d="M26 144 L26 156 L38 156" />
+        <path d="M84 112 L84 100 L72 100" />
+        <path d="M84 144 L84 156 L72 156" />
       </g>
     </svg>
     <div class="vak">
