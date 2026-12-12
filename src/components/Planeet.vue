@@ -1,3 +1,28 @@
+<template>
+  <div class="planeet">
+    <Ruimte :modus="soort" :tol="tol" :camera="camera" :voyager="sonde" :bol="inhoud.bol" />
+    <svg class="lijn" viewBox="0 0 902 580" preserveAspectRatio="xMidYMid meet">
+      <path class="ideaal" :d="idealePad" />
+      <template v-if="!gelukt">
+        <path class="eigen" :class="{ goed: opKoers }" :d="eigenPad" />
+        <circle class="eindpunt" :class="{ goed: opKoers }" :cx="eind[0]" :cy="eind[1]" r="7" />
+      </template>
+    </svg>
+    <div class="kop">
+      <p class="boven">Zwaartekrachtshulp</p>
+      <h2>{{ inhoud.kop }}</h2>
+      <p class="sub">{{ inhoud.sub }}</p>
+    </div>
+    <div class="koers">
+      <p class="status" :class="{ goed: opKoers || gelukt }">{{ gelukt ? 'Koers vergrendeld' : opKoers ? 'Op koers: houd spatie ingedrukt' : `Nog ${graden}° af` }}</p>
+      <div class="balk"><div class="vulling" :style="{ width: vergrendeld * 100 + '%' }"></div></div>
+      <p v-if="gelukt" class="uitleg">{{ inhoud.uitleg }}</p>
+    </div>
+    <Hoogtemeter :waarde="toestand.afstand" eenheid="1000 km" :stap="stap" tekst="Afstand tot planeet" />
+    <Sleutels :spatie="true" :pijlen="true" :actief="vast" tekst="Houd de sonde op koers met pijltoetsen + spatie" />
+  </div>
+</template>
+
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
@@ -137,3 +162,24 @@ onUnmounted(() => {
   window.removeEventListener('keyup', bijKeyup)
 })
 </script>
+
+<style scoped>
+.planeet { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+.lijn { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 30; }
+.ideaal { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 22 16; }
+.eigen { fill: none; stroke: #f5c542; stroke-width: 4; stroke-dasharray: 8 8; opacity: .95; animation: loop 1s linear infinite; }
+.eigen.goed { stroke: #8dffb0; }
+@keyframes loop { to { stroke-dashoffset: -16; } }
+.eindpunt { fill: rgba(245, 197, 66, .25); stroke: #f5c542; stroke-width: 2; }
+.eindpunt.goed { fill: rgba(141, 255, 176, .25); stroke: #8dffb0; }
+.kop { position: absolute; left: 120px; top: 13vh; max-width: 520px; display: flex; flex-direction: column; gap: 14px; text-shadow: 0 2px 14px #000; }
+.boven { font-family: "Chakra Petch"; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #f5c542; }
+h2 { font-family: Inter; font-weight: 700; font-size: clamp(30px, 4.4vw, 56px); line-height: 1.08; color: #fff; }
+.sub { font-family: Inter; font-size: 16px; color: #cfd2d8; }
+.koers { position: absolute; left: 120px; top: calc(13vh + 190px); width: 300px; display: flex; flex-direction: column; gap: 6px; font-family: "Chakra Petch"; text-shadow: 0 2px 12px #000; }
+.status { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 400; color: #ff9d8c; }
+.status.goed { color: #8dffb0; }
+.balk { height: 3px; background: rgba(255, 255, 255, .18); }
+.vulling { height: 100%; background: #f5c542; }
+.uitleg { font-family: Inter; font-size: 14px; color: #ddd; line-height: 1.4; }
+</style>
