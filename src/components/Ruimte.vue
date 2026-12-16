@@ -7,6 +7,7 @@ import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import { maakVoyager } from '../three/voyager.js'
+import { plaatsOpBol } from '../utils/plaats.js'
 
 const props = defineProps({
   modus: { type: String, default: 'leeg' },
@@ -196,13 +197,21 @@ function tik(deltaT) {
   animId = requestAnimationFrame(tik)
 }
 
-function stuurSignaal(bijAankomst) {
+function stuurSignaal(bijAankomst, plaats) {
   const middelpunt = bolGroep.getWorldPosition(new THREE.Vector3())
   const straal = bolGroep.scale.x
   const ray = new THREE.Raycaster()
   ray.setFromCamera(new THREE.Vector2(-0.54, -0.26), camera)
+  const aarde = bolGroep.children[0]
+  const lokaal = plaats ? plaatsOpBol(plaats.breedte, plaats.lengte).multiplyScalar(1.002) : null
+  const beginPunt = () => {
+    aarde.updateWorldMatrix(true, false)
+    return aarde.localToWorld(lokaal.clone())
+  }
   const start = new THREE.Vector3()
-  if (!ray.ray.intersectSphere(new THREE.Sphere(middelpunt, straal * 1.002), start)) {
+  if (lokaal) {
+    start.copy(beginPunt())
+  } else if (!ray.ray.intersectSphere(new THREE.Sphere(middelpunt, straal * 1.002), start)) {
     start.copy(sonde.position).sub(middelpunt).normalize().multiplyScalar(straal * 1.01).add(middelpunt)
   }
   const eind = new THREE.Vector3().copy(sonde.position).sub(start).multiplyScalar(.9).add(start)
@@ -224,8 +233,9 @@ function stuurSignaal(bijAankomst) {
     ease: 'power1.inOut',
     onUpdate: () => {
       kop.lerpVectors(start, eind, teller.t)
+      const begin = lokaal ? beginPunt() : start
       lagen.forEach(([mesh, dikte]) => {
-        balk(mesh, start, kop, dikte)
+        balk(mesh, begin, kop, dikte)
         mesh.rotateX(Math.PI / 2)
       })
     },

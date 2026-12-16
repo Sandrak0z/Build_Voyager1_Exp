@@ -23,10 +23,15 @@ watch(() => props.berichten, voegAangekomenSterrenToe)
 
 onMounted(() => {
   voegAangekomenSterrenToe()
-  if (props.bericht) ruimte.value.stuurSignaal(() => {
-    ruimte.value.voegSterToe(props.bericht, true)
-    setTimeout(() => { ster.value = ruimte.value.sterScherm(props.bericht._id) }, 150)
-  })
+  if (props.bericht) {
+    const { breedte, lengte } = props.bericht
+    const leeg = waarde => waarde == null || waarde === ''
+    const plaats = leeg(breedte) || leeg(lengte) ? undefined : { breedte, lengte }
+    ruimte.value.stuurSignaal(() => {
+      ruimte.value.voegSterToe(props.bericht, true)
+      setTimeout(() => { ster.value = ruimte.value.sterScherm(props.bericht._id) }, 150)
+    }, plaats)
+  }
 })
 
 function intrekken(id) {
