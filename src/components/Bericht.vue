@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { api } from '../api.js'
+import { vraagPlaats } from '../utils/plaats.js'
 import Ruimte from './Ruimte.vue'
 
 const props = defineProps({ voyager: { type: Object, default: () => ({}) } })
@@ -9,6 +10,7 @@ const naam = ref('')
 const tekst = ref('')
 const fout = ref('')
 const bezig = ref(false)
+const metPlaats = ref(false)
 const miljard = computed(() => props.voyager?.afstand_km == null ? 25 : Math.round(props.voyager.afstand_km / 1e9))
 
 async function verstuur() {
@@ -16,7 +18,8 @@ async function verstuur() {
   bezig.value = true
   fout.value = ''
   try {
-    const bericht = await api.verstuur(naam.value.slice(0, 30) || 'Een bezoeker', tekst.value.slice(0, 140))
+    const plaats = metPlaats.value ? await vraagPlaats() : null
+    const bericht = await api.verstuur(naam.value.slice(0, 30) || 'Een bezoeker', tekst.value.slice(0, 140), plaats)
     tekst.value = ''
     emit('verzonden', bericht)
   } catch (error) {
@@ -40,6 +43,7 @@ async function verstuur() {
           <textarea v-model="tekst" rows="2" maxlength="140" aria-label="Bericht" placeholder="Hallo Voyager, we denken nog steeds aan jou." @keydown.enter.exact.prevent="verstuur"></textarea>
           <span class="teller">{{ tekst.length }} / 140</span>
         </div>
+        <label class="plaats"><input v-model="metPlaats" type="checkbox">Laat de straal vertrekken vanaf mijn plaats op aarde (afgerond op 0,1°)</label>
         <div class="acties"><span class="hint" role="status">{{ fout || 'Druk op enter om te verzenden' }}</span><button type="submit" aria-label="Verstuur naar Voyager" :disabled="bezig">{{ bezig ? '…' : 'Send' }}</button></div>
       </form>
     </section>
@@ -61,6 +65,8 @@ input::placeholder { color: rgba(233,192,90,.6); opacity: 1; }
 textarea { min-height: 70px; max-height: 20vh; padding: 10px 16px 30px; resize: none; color: #fff; font: 17px/1.4 Inter, sans-serif; }
 textarea::placeholder { color: rgba(255,255,255,.45); opacity: 1; }
 .teller { position: absolute; bottom: 9px; left: 16px; color: #aeb4c2; font: 12px "Chakra Petch", sans-serif; letter-spacing: .08em; }
+.plaats { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: #fff; font: 12px "Chakra Petch", sans-serif; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 8px #000; cursor: pointer; }
+.plaats input { display: block; flex: 0 0 18px; width: 18px; height: 18px; margin: 0; padding: 0; border: 0; accent-color: #e9c05a; cursor: pointer; }
 .acties { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 .hint { color: #fff; font: 12px "Chakra Petch", sans-serif; letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 8px #000; }
 button { display: flex; flex: 0 0 68px; width: 68px; height: 68px; align-items: center; justify-content: center; padding: 0 0 0 .08em; border: 0; border-radius: 50%; background: #e9c05a; color: #1b1608; box-shadow: 0 0 0 4px rgba(233,192,90,.22), 0 6px 20px rgba(0,0,0,.5); font: 700 13px "Chakra Petch", sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }

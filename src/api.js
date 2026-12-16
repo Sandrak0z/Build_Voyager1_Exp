@@ -40,7 +40,7 @@ const api = {
     const result = await request('GET', '/berichten')
     return result.berichten
   },
-  verstuur: (naam, tekst) => request('POST', '/berichten', { naam, tekst }),
+  verstuur: (naam, tekst, plaats) => request('POST', '/berichten', plaats ? { naam, tekst, breedte: plaats.breedte, lengte: plaats.lengte } : { naam, tekst }),
   trekIn: (id) => request('DELETE', '/berichten/' + id)
 }
 export { ApiFout, api }
