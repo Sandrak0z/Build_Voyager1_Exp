@@ -5,6 +5,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as THREE from 'three'
+import gsap from 'gsap'
 import { maakVoyager } from '../three/voyager.js'
 
 const props = defineProps({
@@ -196,22 +197,42 @@ function tik(deltaT) {
 }
 
 function stuurSignaal(bijAankomst) {
+  const middelpunt = bolGroep.getWorldPosition(new THREE.Vector3())
+  const straal = bolGroep.scale.x
   const ray = new THREE.Raycaster()
   ray.setFromCamera(new THREE.Vector2(-0.54, -0.26), camera)
-  const intrsct = ray.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), 1.002))
-  const start = intrsct ? ray.ray.at(intrsct, new THREE.Vector3()) : ray.ray.getPoint(1.01)
+  const start = new THREE.Vector3()
+  if (!ray.ray.intersectSphere(new THREE.Sphere(middelpunt, straal * 1.002), start)) {
+    start.copy(sonde.position).sub(middelpunt).normalize().multiplyScalar(straal * 1.01).add(middelpunt)
+  }
   const eind = new THREE.Vector3().copy(sonde.position).sub(start).multiplyScalar(.9).add(start)
-  const kern = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, blending: THREE.AdditiveBlending }))
-  const gloed = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending }))
-  const halo = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .12, blending: THREE.AdditiveBlending }))
-  scene.add(kern, gloed, halo)
-  kern.position.copy(start)
-  gloed.position.copy(start)
-  halo.position.copy(start)
-  import('gsap').then(({ default: gsap }) => {
-    gsap.to(kern, { x: eind.x, y: eind.y, z: eind.z, duration: 4, ease: 'power1.inOut' })
-    gsap.to(gloed, { x: eind.x, y: eind.y, z: eind.z, duration: 4, ease: 'power1.inOut' })
-    gsap.to(halo, { x: eind.x, y: eind.y, z: eind.z, duration: 4, ease: 'power1.inOut', onComplete: () => { bijAankomst(); opruimObject(kern); opruimObject(gloed); opruimObject(halo) } })
+
+  const maakStraal = (kleur, dekking) => new THREE.Mesh(
+    new THREE.CylinderGeometry(1, 1, 1, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: dekking, blending: THREE.AdditiveBlending, depthWrite: false })
+  )
+  const groep = new THREE.Group()
+  const lagen = [[maakStraal(0xfff4d6, 1), 0.03], [maakStraal(0xffffff, .3), 0.1], [maakStraal(0xffffff, .12), 0.22]]
+  lagen.forEach(([mesh]) => groep.add(mesh))
+  scene.add(groep)
+
+  const kop = new THREE.Vector3()
+  const teller = { t: 0 }
+  gsap.to(teller, {
+    t: 1,
+    duration: 4,
+    ease: 'power1.inOut',
+    onUpdate: () => {
+      kop.lerpVectors(start, eind, teller.t)
+      lagen.forEach(([mesh, dikte]) => {
+        balk(mesh, start, kop, dikte)
+        mesh.rotateX(Math.PI / 2)
+      })
+    },
+    onComplete: () => {
+      opruimObject(groep)
+      if (bijAankomst) bijAankomst()
+    }
   })
 }
 
