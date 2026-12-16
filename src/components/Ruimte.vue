@@ -16,6 +16,7 @@ const props = defineProps({
   bol: { type: Object, default: () => ({ pos: [0, 0, -30], schaal: 10 }) },
   tol: { type: Number, default: .06 }
 })
+const emit = defineEmits(['sterHover'])
 
 const canvas = ref(null)
 let renderer
@@ -141,6 +142,7 @@ onMounted(() => {
   pasAan()
   resize = () => pasAan()
   window.addEventListener('resize', resize)
+  window.addEventListener('mousemove', bijMuis)
   animId = requestAnimationFrame(tik)
 })
 
@@ -254,13 +256,13 @@ function maakSterSprite() {
   canvas.width = canvas.height = 128
   const ctx = canvas.getContext('2d')
   const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grad.addColorStop(0, 'rgba(255,245,200,1)')
-  grad.addColorStop(.2, 'rgba(245,197,66,.9)')
+  grad.addColorStop(0, 'rgba(255,245,200,.9)')
+  grad.addColorStop(.12, 'rgba(245,197,66,.55)')
   grad.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 128, 128)
-  ctx.strokeStyle = 'rgba(255,255,255,.9)'
-  ctx.lineWidth = 3
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'
+  ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(8, 64)
   ctx.lineTo(120, 64)
@@ -283,7 +285,7 @@ function voegSterToe(bericht, dichtbij = false) {
   sprite.position.set(...pos)
   sprite.scale.setScalar(.01)
   scene.add(sprite)
-  sterren[bericht._id] = { sprite, fase: getal % 7, doel: dichtbij ? 2.4 : 1.6 }
+  sterren[bericht._id] = { sprite, bericht, fase: getal % 7, doel: dichtbij ? 1.1 : 0.7 }
   import('gsap').then(({ default: gsap }) => {
     gsapInstance = gsap
     gsap.to(sprite.scale, { x: sterren[bericht._id].doel, y: sterren[bericht._id].doel, z: sterren[bericht._id].doel, duration: 1.6, ease: 'elastic.out(1,.5)' })
@@ -291,6 +293,10 @@ function voegSterToe(bericht, dichtbij = false) {
 }
 
 function verwijderSter(id) {
+  if (actieveSter === id) {
+    actieveSter = null
+    emit('sterHover', null)
+  }
   if (sterren[id]) {
     opruimObject(sterren[id].sprite)
     delete sterren[id]
@@ -306,6 +312,30 @@ function sterScherm(id) {
   return { x, y }
 }
 
+let actieveSter = null
+
+function bijMuis(e) {
+  let dichtst = null
+  let kleinste = 28
+  for (const id in sterren) {
+    const diepte = sterren[id].sprite.position.clone().applyMatrix4(camera.matrixWorldInverse).z
+    const plek = diepte < 0 && sterScherm(id)
+    if (!plek) continue
+    const afstand = Math.hypot(plek.x - e.clientX, plek.y - e.clientY)
+    if (afstand < kleinste) {
+      kleinste = afstand
+      dichtst = id
+    }
+  }
+  if (dichtst) {
+    actieveSter = dichtst
+    emit('sterHover', { bericht: sterren[dichtst].bericht, x: e.clientX, y: e.clientY })
+  } else if (actieveSter) {
+    actieveSter = null
+    emit('sterHover', null)
+  }
+}
+
 function getSonde() { return sonde }
 function getBol() { return bolGroep }
 function getCamera() { return camera }
@@ -314,7 +344,7 @@ defineExpose({ sterScherm, stuurSignaal, voegSterToe, verwijderSter, getSonde, g
 
 const updateGlad = () => {
   for (const id in sterren) {
-    sterren[id].sprite.material.opacity = .75 + Math.sin(tijd / 400 + sterren[id].fase) * .25
+    sterren[id].sprite.material.opacity = .5 + Math.sin(tijd / 600 + sterren[id].fase) * .2
   }
 }
 
@@ -326,6 +356,7 @@ tik = function(deltaT) {
 
 onBeforeUnmount(() => {
   if (resize) window.removeEventListener('resize', resize)
+  window.removeEventListener('mousemove', bijMuis)
   if (animId) cancelAnimationFrame(animId)
   if (gsapInstance) gsapInstance.killTweensOf('*')
   opruimObject(scene)
