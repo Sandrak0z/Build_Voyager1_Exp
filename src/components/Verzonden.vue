@@ -15,7 +15,7 @@ const sterStijl = computed(() => ster.value ? { left: `${ster.value.x + 14}px`, 
 function voegAangekomenSterrenToe() {
   if (!ruimte.value) return
   props.berichten.forEach(item => {
-    if (item.id !== props.bericht?.id && Date.now() >= new Date(item.aankomst).getTime()) ruimte.value.voegSterToe(item)
+    if (item._id !== props.bericht?._id && Date.now() >= new Date(item.aankomst).getTime()) ruimte.value.voegSterToe(item)
   })
 }
 
@@ -25,13 +25,13 @@ onMounted(() => {
   voegAangekomenSterrenToe()
   if (props.bericht) ruimte.value.stuurSignaal(() => {
     ruimte.value.voegSterToe(props.bericht, true)
-    setTimeout(() => { ster.value = ruimte.value.sterScherm(props.bericht.id) }, 150)
+    setTimeout(() => { ster.value = ruimte.value.sterScherm(props.bericht._id) }, 150)
   })
 })
 
 function intrekken(id) {
   ruimte.value?.verwijderSter(id)
-  if (props.bericht?.id === id) { ster.value = null; toonLijst.value = true }
+  if (props.bericht?._id === id) { ster.value = null; toonLijst.value = true }
   emit('intrekken', id)
 }
 </script>
@@ -44,7 +44,7 @@ function intrekken(id) {
   <section v-else class="paneel">
     <header><p class="label">Bericht verzonden</p><h1>Je boodschap is onderweg</h1></header>
     <p class="uitleg">Het signaal bereikt Voyager 1 pas na ± {{ uren }} uur. Aan de rand van het heelal verschijnt een nieuwe ster: jouw bericht.</p>
-    <div class="knoppen"><button type="button" @click="emit('opnieuw')">Nog een bericht sturen</button><button type="button" @click="toonLijst = true">Alle berichten</button><button type="button" @click="intrekken(props.bericht?.id)">Intrekken</button></div>
+    <div class="knoppen"><button type="button" @click="emit('opnieuw')">Nog een bericht sturen</button><button type="button" @click="toonLijst = true">Alle berichten</button><button type="button" @click="intrekken(props.bericht?._id)">Intrekken</button></div>
   </section>
 </template>
 

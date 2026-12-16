@@ -261,8 +261,8 @@ function maakSterSprite() {
 }
 
 function voegSterToe(bericht, dichtbij = false) {
-  if (sterren[bericht.id]) return
-  const getal = parseInt(bericht.id.slice(-6), 16)
+  if (sterren[bericht._id]) return
+  const getal = parseInt(bericht._id.slice(-6), 16)
   const hoek = ((getal % 360) * Math.PI) / 180
   const afst = 2.5 + ((getal >> 3) % 40) / 10
   const x = Math.cos(hoek) * afst * 1.6
@@ -273,10 +273,10 @@ function voegSterToe(bericht, dichtbij = false) {
   sprite.position.set(...pos)
   sprite.scale.setScalar(.01)
   scene.add(sprite)
-  sterren[bericht.id] = { sprite, fase: getal % 7, doel: dichtbij ? 2.4 : 1.6 }
+  sterren[bericht._id] = { sprite, fase: getal % 7, doel: dichtbij ? 2.4 : 1.6 }
   import('gsap').then(({ default: gsap }) => {
     gsapInstance = gsap
-    gsap.to(sprite.scale, { x: sterren[bericht.id].doel, y: sterren[bericht.id].doel, z: sterren[bericht.id].doel, duration: 1.6, ease: 'elastic.out(1,.5)' })
+    gsap.to(sprite.scale, { x: sterren[bericht._id].doel, y: sterren[bericht._id].doel, z: sterren[bericht._id].doel, duration: 1.6, ease: 'elastic.out(1,.5)' })
   })
 }
 

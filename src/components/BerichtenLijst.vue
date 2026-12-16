@@ -31,10 +31,10 @@ function voortgang(bericht) {
       <button type="button" @click="emit('nieuw')">Bericht sturen</button>
     </div>
     <div v-else class="lijst" aria-live="polite">
-      <article v-for="bericht in props.berichten" :key="bericht.id" class="kaart" :class="{ aangekomen: aangekomen(bericht) }">
+      <article v-for="bericht in props.berichten" :key="bericht._id" class="kaart" :class="{ aangekomen: aangekomen(bericht) }">
         <div class="boven"><span class="naam">{{ bericht.naam }}</span><span class="status">{{ aangekomen(bericht) ? 'Aangekomen ★' : `Nog ${fmtKlok((new Date(bericht.aankomst).getTime() - nu) / 1000)}` }}</span></div>
         <p class="tekst">“{{ bericht.tekst }}”</p>
-        <div class="onder"><time>{{ fmtDatum(bericht.verzonden) }}</time><button v-if="!aangekomen(bericht)" class="intrekken" type="button" @click="emit('intrekken', bericht.id)">Intrekken</button></div>
+        <div class="onder"><time>{{ fmtDatum(bericht.verzonden) }}</time><button v-if="!aangekomen(bericht)" class="intrekken" type="button" @click="emit('intrekken', bericht._id)">Intrekken</button></div>
         <div class="balk"><span :style="{ width: `${(voortgang(bericht) * 100).toFixed(2)}%` }"></span></div>
       </article>
     </div>

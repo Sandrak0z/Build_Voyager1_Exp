@@ -43,7 +43,7 @@ const vanCountdown = ref(false)
 const sondeCamera = ref('')
 const voyager = ref('')
 const berichten = ref([])
-const laatste = ref('')
+const laatste = ref(null)
 const fout = ref('')
 const geluid = ref(false)
 
@@ -70,7 +70,7 @@ async function ververs() {
 function ga(id) {
   vanCountdown.value = false
   if (id === 'verzonden') {
-    laatste.value = ''
+    laatste.value = null
     ververs()
   }
   if (raketGroep.includes(id)) raketTeller.value++
@@ -86,8 +86,8 @@ function bijVerzonden(bericht) {
 async function intrekken(id) {
   try {
     await api.trekIn(id)
-    berichten.value = berichten.value.filter(b => b.id !== id)
-    if (laatste.value?.id === id) laatste.value = ''
+    berichten.value = berichten.value.filter(b => b._id !== id)
+    if (laatste.value?._id === id) laatste.value = null
   } catch (e) {
     fout.value = e.message
   }
