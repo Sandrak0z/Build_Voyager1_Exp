@@ -194,7 +194,7 @@ function tik(deltaT) {
   bolGroep.position.set(bolPos.x, bolPos.y, bolPos.z)
   bolSc += (props.bol.schaal - bolSc) * props.tol
   bolGroep.scale.setScalar(bolSc)
-  bolGroep.children[0].rotation.y += .0007
+  if (bolGroep.children[0]) bolGroep.children[0].rotation.y += .0007
   renderer.render(scene, camera)
   animId = requestAnimationFrame(tik)
 }
